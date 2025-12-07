@@ -1,0 +1,4 @@
+requests==2.31.0
+pyspark==3.5.0
+pyarrow>=11.0.0
+pandas

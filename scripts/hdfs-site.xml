@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<configuration>
+  <property>
+    <name>dfs.replication</name>
+    <value>1</value>
+  </property>
+  <property>
+    <name>dfs.namenode.name.dir</name>
+    <value>file:///tmp/hadoop-hadoop/dfs/name</value>
+  </property>
+  <property>
+    <name>dfs.datanode.data.dir</name>
+    <value>file:///tmp/hadoop-hadoop/dfs/data</value>
+  </property>
+  <!-- Bind NameNode RPC and HTTP to all interfaces so RPC is reachable from host -->
+  <property>
+    <name>dfs.namenode.rpc-bind-host</name>
+    <value>0.0.0.0</value>
+  </property>
+  <property>
+    <name>dfs.namenode.http-bind-host</name>
+    <value>0.0.0.0</value>
+  </property>
+  <!-- Explicit RPC/HTTP addresses -->
+  <property>
+    <name>dfs.namenode.rpc-address</name>
+    <value>hadoop-master:9000</value>
+  </property>
+  <property>
+    <name>dfs.namenode.http-address</name>
+    <value>hadoop-master:9870</value>
+  </property>
+</configuration>

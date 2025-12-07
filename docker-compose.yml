@@ -1,0 +1,86 @@
+version: "3.7"
+services:
+  # 1. 🐘 HADOOP (NameNode, DataNode, YARN)
+  hadoop:
+    image: apache/hadoop:3.3.6
+    container_name: hadoop-single-node
+    hostname: hadoop-master
+    tty: true
+    ports:
+      - "9870:9870" # HDFS NameNode Web UI
+      - "8088:8088" # YARN ResourceManager Web UI
+      - "9000:9000" # HDFS клиентский порт
+    environment:
+      - CLUSTER_MODE=single
+    # Ensure Hadoop daemons start and container stays running.
+    # Format NameNode once (ignore errors if already formatted), start services,
+    # then keep container alive with tail.
+    command:
+      - "/bin/bash"
+      - "-c"
+      - |
+        /opt/hadoop/bin/hdfs namenode -format -force || true ; \
+        # Start HDFS daemons directly (avoid ssh requirement used by start-all.sh)
+        /opt/hadoop/sbin/hadoop-daemon.sh start namenode || true ; \
+        /opt/hadoop/sbin/hadoop-daemon.sh start datanode || true ; \
+        # Start YARN daemons
+        /opt/hadoop/sbin/yarn-daemon.sh start resourcemanager || true ; \
+        /opt/hadoop/sbin/yarn-daemon.sh start nodemanager || true ; \
+        # Keep container alive
+        tail -f /dev/null
+    volumes:
+      - ./data:/data_exchange
+    networks:
+      - big-data-net
+
+  # 2. ⚡ SPARK (Master) с поддержкой PySpark
+  spark-master:
+    # Используем официальный образ Apache Spark (bitnami tag отсутствовал в реестре)
+    image: apache/spark:3.5.0 # Образ с поддержкой Spark 3.5.0
+    container_name: spark-master
+    hostname: spark-master
+    # Для Spark Web UI и подключения клиента
+    ports:
+      - "8080:8080" # Spark Master Web UI
+      - "7077:7077" # Порт для подключения Spark Worker/Client
+    # Use the Spark master process in foreground so the container stays running.
+    # The official apache/spark image doesn't honor Bitnami's SPARK_MODE variable,
+    # so run the Spark master class directly in foreground.
+    command:
+      ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master"]
+    # Зависимость: Spark ждет, пока Hadoop запустится
+    depends_on:
+      - hadoop
+    volumes:
+      - ./data:/data_exchange
+      # Можете смонтировать папку с вашими PySpark скриптами
+      - ./scripts:/app/scripts
+    networks:
+      - big-data-net
+
+  # 3. 📊 CLICKHOUSE Server
+  clickhouse:
+    image: yandex/clickhouse-server
+    container_name: clickhouse-server
+    hostname: clickhouse-server
+    ports:
+      - "8123:8123" # HTTP-интерфейс для работы с ClickHouse (для клиента)
+      - "9009:9009" # Нативный TCP-интерфейс (для JDBC/ODBC)
+    volumes:
+      # Для сохранения данных ClickHouse
+      - clickhouse_data:/var/lib/clickhouse
+    # Установка пароля (по желанию, для простоты оставим пустым)
+    environment:
+      - CLICKHOUSE_USER=default
+      - CLICKHOUSE_PASSWORD=
+    networks:
+      - big-data-net
+
+# Общая сеть для всех контейнеров
+networks:
+  big-data-net:
+    driver: bridge
+
+# Для сохранения данных ClickHouse, чтобы они не терялись при остановке
+volumes:
+  clickhouse_data:

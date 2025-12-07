@@ -1,0 +1,41 @@
+# Data files (too large for GitHub)
+data/
+*.parquet
+*.tsv
+*.vec
+*.csv
+
+# Large dataset files
+adressa/adressa.test.negative
+MIND/MINDlarge_*/
+
+# Normalized outputs
+normalized/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+*.so
+.env
+venv/
+ENV/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+install_log.txt
+
+# Temp
+*.tmp
+_temporary/
